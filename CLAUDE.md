@@ -162,6 +162,7 @@ to re-anchor these. Never edit `libs/` directly; it is gitignored and regenerate
 - **UI units**: every length is authored in `rem` against a 1024x578 design box;
   `useUiScale` sets the root font-size so `1rem` equals one design pixel. Raw `px`
   is only for real viewport coordinates and must be scaled with `getUiScale()`.
+  A bare number in an inline style is `px` too (`remUnits.test.ts` guards it).
   Styling is inline with tokens from `ui/src/components/theme.ts`. Chrome is
   Liquid Glass: surfaces take the `glass` / `glass-clear` / `glass-prominent`
   classes from `ui/src/index.css` (via the `GLASS_*_CLASS` tokens) plus an
