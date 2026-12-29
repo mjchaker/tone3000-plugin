@@ -744,7 +744,7 @@ export const ChainBlock: React.FC<ChainBlockProps> = ({
                   gap: showEq ? '16rem' : 0,
                   padding: showEq ? '4rem 12rem' : 0,
                   // Pull back by the pill's right pad so EQ stays put vs share.
-                  marginRight: showEq ? -12 : 0,
+                  marginRight: showEq ? '-12rem' : 0,
                   borderRadius: showEq ? '100rem' : 0,
                   backgroundColor: showEq ? SEGMENTED_TRACK : 'transparent',
                   flexShrink: 0,

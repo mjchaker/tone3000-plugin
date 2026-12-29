@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import type { useChainState } from './useChainState';
 import type { ChainSide } from '../types/chain';
 import type { Model, Tone } from '../types/tone';
@@ -204,8 +204,21 @@ export function useToneLoadFlow({
     [actions]
   );
 
+  // Bumped whenever the flow is abandoned; see beginPick.
+  const abandonCountRef = useRef(0);
+
+  // Call when a browser card is picked; the returned check says whether that
+  // pick is still wanted. Its tone takes a couple of requests to resolve, and
+  // closing the browser meanwhile must drop it: it would otherwise still load,
+  // into whichever slot the user has since clicked + on.
+  const beginPick = useCallback(() => {
+    const startedAt = abandonCountRef.current;
+    return () => abandonCountRef.current === startedAt;
+  }, []);
+
   // Abandon any pending targets (browser closed without picking, logout).
   const clearPendingTargets = useCallback(() => {
+    abandonCountRef.current++;
     sessionStorage.removeItem(SWAP_STORAGE_KEY);
     sessionStorage.removeItem(INSERT_TARGET_STORAGE_KEY);
   }, []);
@@ -215,6 +228,7 @@ export function useToneLoadFlow({
     handleAddModel,
     handleSwapBlock,
     handleDropFile,
+    beginPick,
     clearPendingTargets,
   };
 }

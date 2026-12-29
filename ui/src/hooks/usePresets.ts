@@ -6,8 +6,8 @@ import type { PresetInfo } from '../types/chain';
  * Internal preset store access.
  *
  * Split of responsibilities with useChainState:
- * - The preset *list* lives here, fetched on demand (mount + after every
- *   mutation), never polled. It's a handful of names, and native rescans the
+ * - The preset *list* lives here, fetched on demand (mount, opening the
+ *   browser, and after every mutation), never polled. It's a handful of names, and native rescans the
  *   shared presets folder on each call so other plugin instances' saves show
  *   up too.
  * - The *active* preset rides the chain state (it only changes together with

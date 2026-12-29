@@ -111,6 +111,7 @@ export const PluginHeader = React.memo(function PluginHeader({
         <PresetBar
           active={activePreset}
           presets={presetStore.presets}
+          onRefresh={presetStore.refreshList}
           atDefault={atDefault}
           onSave={presetStore.actions.save}
           onLoad={presetStore.actions.load}

@@ -290,7 +290,14 @@ export const ChainView: React.FC<ChainViewProps> = ({
 
     const activeId = String(source.id);
     const side = laneOf(activeId);
-    if (!side) return;
+    const origin = originLaneOf(activeId);
+    // The block can leave the chain mid-drag (a MIDI program change loading a
+    // preset). Native would reject any mutation naming it without bumping the
+    // revision, so nothing else would ever clear the stale lanes.
+    if (!side || !origin) {
+      resetLanes();
+      return;
+    }
 
     // Final same-lane placement: cross-lane moves already landed in
     // onDragOver, and source.index is the optimistic index the drag settled
@@ -316,14 +323,19 @@ export const ChainView: React.FC<ChainViewProps> = ({
     // Commit to native: a lane change is one moveBlock (exact final index);
     // a same-lane shuffle is one reorder. The chainChanged resync converges
     // the optimistic state.
-    const origin = originLaneOf(activeId);
-    if (origin && origin !== side) {
+    if (origin !== side) {
       actions.moveBlock(activeId, side, finalIndex);
       return;
     }
     const nativeIds = (side === 'left' ? chain : (chainRight ?? [])).map((i) => i.blockId);
     const localIds = laneItems.map((i) => i.blockId);
-    if (nativeIds.join() !== localIds.join()) actions.reorderBlocks(localIds);
+    if (nativeIds.join() === localIds.join()) {
+      // Dropped back in place: no mutation, so no resync is coming to pick up
+      // state native pushed mid-drag (e.g. a model that finished loading).
+      resetLanes();
+      return;
+    }
+    actions.reorderBlocks(localIds);
   };
 
   // Resolve the detail block across both lanes; it can disappear underneath

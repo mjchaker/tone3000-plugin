@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { helpProps } from './helpText';
 import { useDismissable } from '../hooks/useDismissable';
@@ -11,7 +11,7 @@ import { DISABLED_OPACITY, HIGHLIGHT, MUTED, RADIUS_PANEL, WHITE, glassStyle } f
  *
  * Portaled to document.body with position:fixed at the click's viewport
  * coords (numeric left/top = real px; the rem-denominated sizes scale with
- * the UI like everything else). Dismissed on outside press, Escape, or
+ * the UI like everything else), pulled back inside the window near its edges. Dismissed on outside press, Escape, or
  * picking a row.
  */
 
@@ -34,6 +34,8 @@ const MENU_WIDTH = 148;
 const PANEL_PADDING = 6;
 /** Visual-px nudge so the panel's top-left sits clearly past the cursor tip. */
 const CURSOR_OFFSET = 6;
+/** Least gap kept between the panel and the window edge, real px. */
+const EDGE_MARGIN = 8;
 
 export const TileMenu: React.FC<{
   anchor: TileMenuAnchor;
@@ -43,6 +45,21 @@ export const TileMenu: React.FC<{
   const rootRef = useRef<HTMLDivElement>(null);
 
   useDismissable(true, rootRef, onClose);
+
+  // Measured before paint: tiles run right up to the window edge, where a
+  // panel opened at the cursor would hang off it and get cut.
+  const [position, setPosition] = useState({
+    left: anchor.clientX + CURSOR_OFFSET,
+    top: anchor.clientY + CURSOR_OFFSET,
+  });
+  useLayoutEffect(() => {
+    const { width, height } = rootRef.current!.getBoundingClientRect();
+    const { clientWidth, clientHeight } = document.documentElement;
+    setPosition({
+      left: Math.min(anchor.clientX + CURSOR_OFFSET, clientWidth - width - EDGE_MARGIN),
+      top: Math.min(anchor.clientY + CURSOR_OFFSET, clientHeight - height - EDGE_MARGIN),
+    });
+  }, [anchor]);
 
   // A resize reflows the content under the fixed menu: just dismiss;
   // keeping it at the old client point would look wrong anyway.
@@ -66,8 +83,7 @@ export const TileMenu: React.FC<{
         // Fixed to the viewport at the click point: pointer coords are real
         // px, so left/top stay numeric (px), never rem.
         position: 'fixed',
-        left: anchor.clientX + CURSOR_OFFSET,
-        top: anchor.clientY + CURSOR_OFFSET,
+        ...position,
         width: `${MENU_WIDTH}rem`,
         ...glassStyle,
         borderRadius: `${RADIUS_PANEL}rem`,

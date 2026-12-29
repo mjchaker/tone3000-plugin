@@ -345,6 +345,14 @@ export const KnobControl: React.FC<KnobControlProps> = ({
       window.removeEventListener('keyup', handleShift);
       window.removeEventListener('pointermove', handleDragPointerMove);
 
+      // Unmounting mid-drag (undo or a preset change removing the block) means
+      // the release never reaches us. End the gesture here, or the host is
+      // left with an open automation gesture.
+      if (draggingRef.current) {
+        draggingRef.current = false;
+        dragStateRef.current?.(false);
+      }
+
       // Ensure body styles are reset
       const bodyStyle = document.body.style as CSSStyleDeclaration & Record<string, string>;
       bodyStyle.userSelect = '';

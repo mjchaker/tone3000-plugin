@@ -91,7 +91,9 @@ const preventFocus = (e: React.MouseEvent) => e.preventDefault();
 /** Right-click → tile-local anchor for the tile's action sheet (suppresses
     the OS context menu; macOS ctrl-click lands here too). Ctrl-click also
     fires a synthetic `click` after `contextmenu`; `shouldIgnoreClick`
-    swallows that so the tile doesn't navigate away under the menu. */
+    swallows that so the tile doesn't navigate away under the menu. A plain
+    right-click has no such click, so the next press re-decides: it is only
+    swallowed when it is the one dismissing the menu. */
 const useTileMenu = () => {
   const [menuAnchor, setMenuAnchor] = useState<TileMenuAnchor | null>(null);
   const suppressClickRef = useRef(false);
@@ -104,6 +106,15 @@ const useTileMenu = () => {
     setMenuAnchor({ clientX: e.clientX, clientY: e.clientY });
   }, []);
   const closeMenu = useCallback(() => setMenuAnchor(null), []);
+  // Capture phase on window: must read the open state before useDismissable's
+  // document listener closes the menu for this same press.
+  useEffect(() => {
+    const onPress = () => {
+      suppressClickRef.current = menuAnchor !== null;
+    };
+    window.addEventListener('pointerdown', onPress, true);
+    return () => window.removeEventListener('pointerdown', onPress, true);
+  }, [menuAnchor]);
   /** True when a tile click should be ignored (followed a contextmenu, is a
       modifier-click, or the menu is already open, in which case it closes). */
   const shouldIgnoreClick = useCallback(

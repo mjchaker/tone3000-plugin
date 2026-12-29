@@ -59,7 +59,7 @@ describe('selectToneById', () => {
     const api = renderSelect(async () => {
       throw new ToneHasNoModelsError();
     });
-    await expect(api.selectToneById(7)).rejects.toBeInstanceOf(ToneHasNoModelsError);
+    await expect(api.selectToneById(7, () => true)).rejects.toBeInstanceOf(ToneHasNoModelsError);
   });
 
   it('resolves only after the load finishes', async () => {
@@ -67,12 +67,23 @@ describe('selectToneById', () => {
     const api = renderSelect(() => new Promise<void>((resolve) => (finishLoad = resolve)));
 
     let settled = false;
-    const pick = api.selectToneById(7).then(() => (settled = true));
+    const pick = api.selectToneById(7, () => true).then(() => (settled = true));
     await vi.waitFor(() => expect(finishLoad).toBeTypeOf('function'));
     expect(settled).toBe(false);
 
     finishLoad();
     await pick;
     expect(settled).toBe(true);
+  });
+
+  // Closing the browser mid-fetch used to load the tone anyway.
+  it('drops a pick that was abandoned while it resolved', async () => {
+    const onToneSelected = vi.fn();
+    const api = renderSelect(onToneSelected);
+    let wanted = true;
+    const pick = api.selectToneById(7, () => wanted);
+    wanted = false;
+    await pick;
+    expect(onToneSelected).not.toHaveBeenCalled();
   });
 });

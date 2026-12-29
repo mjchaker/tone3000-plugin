@@ -11,8 +11,9 @@ interface Option {
 
 /** One dropdown row: 12px vertical padding ×2 + ~17px text line. */
 const OPTION_ROW_HEIGHT = 41;
-/** The dropdown shows at most this many options before scrolling. */
-const MAX_VISIBLE_OPTIONS = 5;
+/** The dropdown shows at most this many options before scrolling: as many as
+    fit between the select and the bottom of the block card, which clips. */
+const MAX_VISIBLE_OPTIONS = 4;
 
 interface ModelSelectProps {
   options: Option[];
@@ -193,21 +194,24 @@ export const ModelSelect: React.FC<ModelSelectProps> = ({
         </span>
       </div>
 
-      {/* Dropdown opens upward: the select sits at the bottom of the card,
-          so a downward list would render past the card edge and get clipped. */}
+      {/* Dropdown opens downward, over the knob panel: the select sits at the
+          top of the card body, so an upward list would get clipped. */}
       {isOpen && (
         <div
           ref={dropdownRef}
           className="hide-scrollbar"
           style={{
             position: 'absolute',
-            bottom: '100%',
+            top: '100%',
             left: 0,
             right: 0,
-            marginBottom: '4rem',
+            marginTop: '4rem',
             ...glassStyle,
+            // Denser than plain glass: it covers live knobs and meters, which
+            // read straight through the translucent recipe.
+            background: 'rgba(28, 28, 34, 0.94)',
             borderRadius: `${RADIUS_PANEL}rem`,
-            // 6 rows + their 1px dividers; anything longer scrolls.
+            // Rows + their 1px dividers; anything longer scrolls.
             maxHeight: `${MAX_VISIBLE_OPTIONS * OPTION_ROW_HEIGHT + (MAX_VISIBLE_OPTIONS - 1)}rem`,
             overflowY: 'auto',
             zIndex: 1000,

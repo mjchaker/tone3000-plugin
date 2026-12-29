@@ -127,3 +127,38 @@ describe('T3KClient token refresh', () => {
     expect(client.getTokens()).toBeNull();
   });
 });
+
+describe('T3KClient fetch retry on 401', () => {
+  const fresh = (access: string): T3KTokens => ({
+    access_token: access,
+    refresh_token: 'r1',
+    expires_at: Date.now() + 3_600_000,
+  });
+  const refreshed = () => json(200, { access_token: 'a2', refresh_token: 'r2', expires_in: 3600 });
+
+  it('refreshes the refused token and retries once', async () => {
+    client.setTokens(fresh('a1'));
+    fetchMock
+      .mockResolvedValueOnce(json(401, {}))
+      .mockResolvedValueOnce(refreshed())
+      .mockResolvedValueOnce(json(200, { ok: true }));
+    const res = await client.fetch('/x');
+    expect(res.status).toBe(200);
+    expect(fetchMock.mock.calls[2][1].headers.Authorization).toBe('Bearer a2');
+  });
+
+  // Several streams load at once, so 401s come in groups. A late one used to
+  // expire the token the first had just refreshed, burning another refresh.
+  it('reuses a token another request already refreshed', async () => {
+    client.setTokens(fresh('a1'));
+    fetchMock.mockImplementationOnce(async () => {
+      client.setTokens(fresh('a2'));
+      return json(401, {});
+    });
+    fetchMock.mockResolvedValueOnce(json(200, { ok: true }));
+    const res = await client.fetch('/x');
+    expect(res.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[1][1].headers.Authorization).toBe('Bearer a2');
+  });
+});

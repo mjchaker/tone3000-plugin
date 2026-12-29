@@ -241,7 +241,20 @@ export const Plugin: React.FC = () => {
     onToneSelected: loadFlow.handleToneSelected,
     onAuthenticated: openToneBrowser,
   });
-  const { client: t3kClient, ensureNativeAuth, startLoginFlow, startSelectFlow } = session;
+  const {
+    client: t3kClient,
+    ensureNativeAuth,
+    selectToneById,
+    startLoginFlow,
+    startSelectFlow,
+  } = session;
+
+  // A browser card pick, dropped if the browser is closed while it fetches.
+  const { beginPick } = loadFlow;
+  const handlePickTone = useCallback(
+    (toneId: number) => selectToneById(toneId, beginPick()),
+    [beginPick, selectToneById]
+  );
 
   const handleLogin = useCallback(
     () => requireConnection(() => startLoginFlow()),
@@ -511,8 +524,8 @@ export const Plugin: React.FC = () => {
                 // Shared 24px under the header and above the dock for the
                 // chain, BLOCK and the Select Tone sheet; block-info fills to
                 // both, putting those pads inside the scroll content instead.
-                paddingTop: fillToFaceplate ? 0 : 24,
-                paddingBottom: fillToFaceplate ? 0 : 24,
+                paddingTop: fillToFaceplate ? 0 : '24rem',
+                paddingBottom: fillToFaceplate ? 0 : '24rem',
               }}
             >
               {showToneBrowser ? (
@@ -523,7 +536,7 @@ export const Plugin: React.FC = () => {
                   // hold the stream fetch so it doesn't fire unauthenticated.
                   authPending={session.oauthPhase === 'returning'}
                   authenticated={authenticated}
-                  onPickTone={session.selectToneById}
+                  onPickTone={handlePickTone}
                   onBrowseTone3000={handleBrowseTone3000}
                   onSignIn={handleBrowserSignIn}
                   onClose={handleBrowserClose}
