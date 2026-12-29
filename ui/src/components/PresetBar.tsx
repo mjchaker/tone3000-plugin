@@ -254,6 +254,8 @@ const PresetRow: React.FC<PresetRowProps> = ({
 interface PresetBarProps {
   active: ActivePreset | null;
   presets: PresetInfo[];
+  /** Re-read the list; called as the browser opens. */
+  onRefresh: () => void;
   /** Greys out the New button: nothing differs from a fresh instance. */
   atDefault: boolean;
   onSave: (name: string) => Promise<{ id: string; name: string } | null>;
@@ -271,6 +273,7 @@ type OpenPanel = 'none' | 'save' | 'browse';
 export const PresetBar: React.FC<PresetBarProps> = ({
   active,
   presets,
+  onRefresh,
   atDefault,
   onSave,
   onLoad,
@@ -313,15 +316,24 @@ export const PresetBar: React.FC<PresetBarProps> = ({
     setRenamingId(null);
     setReordering(false);
     setOrdered(null);
+    // The presets folder is shared, so another plugin instance may have saved
+    // or deleted since this one last looked.
+    onRefresh();
     setOpen((prev) => (prev === 'browse' ? 'none' : 'browse'));
-  }, []);
+  }, [onRefresh]);
 
   const handleSave = useCallback(async () => {
     const name = saveName.trim();
     if (!name) return;
     const saved = await onSave(name);
+    // Keep the popover (and the typed name) up on failure, e.g. a full disk:
+    // closing it reads as saved.
+    if (!saved) {
+      toast.show("Couldn't save the preset");
+      return;
+    }
     setOpen('none');
-    if (saved) toast.show('Preset Saved');
+    toast.show('Preset Saved');
   }, [saveName, onSave, toast]);
 
   // Close the browser whenever a preset is chosen (list click or ‹ ›), then

@@ -17,8 +17,8 @@ npm install
 npm run dev        # Vite dev server at http://localhost:5173
 npm run build      # typecheck + build into ../plugin/webview
 npm run lint       # eslint
-npm test           # vitest: pure-logic unit tests (src/**/*.test.ts)
-npm run format     # prettier
+npm test           # vitest: logic, hook and component tests (src/**/*.test.ts)
+npm run format     # prettier --write (format:check to verify only)
 ```
 
 Set `VITE_T3K_PUBLISHABLE_KEY` in `ui/.env` before building or running the
@@ -29,7 +29,7 @@ that calls into the plugin (parameters, chain state, meters) needs the real
 JUCE backend, so the usual loop is `npm run build` followed by a plugin build.
 
 The bundle must stay runnable on old system WebKits (macOS 10.15 is Safari
-13-15 era, Linux WebKitGTK varies by distro), so `vite.config.ts` pins
+13 to 15.6, Linux WebKitGTK varies by distro), so `vite.config.ts` pins
 `build.target` low; don't raise it casually. The runtime floor is Safari 13.1,
 which drops CSS it doesn't know without an error: `inset` becomes `INSET_0`
 from `theme.ts`, and inline flex `gap` is rebuilt as margins by
@@ -65,6 +65,22 @@ dropped on a tile (`.nam` / IR `.wav`, or a folder of them); the tile menus'
 Load File / Load Folder rows load the same files through a native picker
 instead. Both routes load natively with no browser or auth; see
 [`plugin/docs/local-models.md`](../plugin/docs/local-models.md).
+
+## Tests
+
+Tests sit next to the code as `src/**/*.test.ts` and are typechecked by
+`tsconfig.test.json`. Most cover plain functions in Node. Hook and component
+tests opt into a DOM with `// @vitest-environment jsdom` on the first line and
+render through `react-dom/client`; jsdom has no layout, `ResizeObserver` or
+`PointerEvent`, so anything touching dnd-kit stubs those (see
+`GalleryBlock.test.ts`), and clipping, scaling and real drags need a look in a
+browser or the plugin.
+
+Two tests scan the source for mistakes that raise no error anywhere else:
+
+- `webkitFloor.test.ts`: the `inset` shorthand, dropped by Safari 13.1.
+- `remUnits.test.ts`: bare numeric lengths in inline styles, which React turns
+  into `px` that don't scale with the window.
 
 ## Layout
 

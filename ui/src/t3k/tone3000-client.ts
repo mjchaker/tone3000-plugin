@@ -382,7 +382,9 @@ export class T3KClient {
     if (res.status === 401) {
       const stored = this.getTokens();
       if (stored) {
-        this.setTokens({ ...stored, expires_at: 0 });
+        // Only expire the token that was refused. A concurrent request may have
+        // refreshed already, and that new token is good.
+        if (stored.access_token === token) this.setTokens({ ...stored, expires_at: 0 });
         const retryToken = await this.getAccessToken();
         return globalThis.fetch(`${T3K_API}${path}`, {
           ...init,

@@ -28,6 +28,8 @@ const presets: PresetInfo[] = [
 let root: Root | null = null;
 let container: HTMLDivElement;
 let onRename: ReturnType<typeof vi.fn>;
+let onRefresh: ReturnType<typeof vi.fn>;
+let onSave: ReturnType<typeof vi.fn>;
 
 const byHelp = (text: string) => container.querySelector<HTMLElement>(`[data-help="${text}"]`)!;
 const searchBox = () => container.querySelector('input[placeholder="Search presets"]');
@@ -43,6 +45,8 @@ beforeEach(() => {
   container = document.createElement('div');
   document.body.appendChild(container);
   onRename = vi.fn();
+  onRefresh = vi.fn();
+  onSave = vi.fn();
   root = createRoot(container);
   act(() =>
     root!.render(
@@ -51,8 +55,9 @@ beforeEach(() => {
         children: createElement(PresetBar, {
           active: null,
           presets,
+          onRefresh,
           atDefault: true,
-          onSave: async () => null,
+          onSave,
           onLoad: () => {},
           onRename,
           onDelete: () => {},
@@ -115,5 +120,43 @@ describe('PresetBar inline rename', () => {
     key(renameBox()!, 'Enter');
     expect(onRename).toHaveBeenCalledWith('user:crunch', 'Crunch');
     expect(searchBox()).not.toBeNull();
+  });
+});
+
+describe('PresetBar browser', () => {
+  it('re-reads the list as it opens', () => {
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('PresetBar save', () => {
+  const nameBox = () => container.querySelector<HTMLInputElement>('input[placeholder="Name"]');
+  const save = async (result: { id: string; name: string } | null) => {
+    onSave.mockResolvedValue(result);
+    act(() => byHelp(HELP.presetSave).click());
+    const input = nameBox()!;
+    act(() => {
+      // React tracks the value through the native setter.
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(
+        input,
+        'Lead'
+      );
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => key(input, 'Enter'));
+    expect(onSave).toHaveBeenCalledWith('Lead');
+  };
+
+  it('closes and confirms once saved', async () => {
+    await save({ id: 'user:lead', name: 'Lead' });
+    expect(nameBox()).toBeNull();
+    expect(container.textContent).toContain('Preset Saved');
+  });
+
+  // A failed save used to close the popover exactly like a successful one.
+  it('stays open with the name and says so when the save fails', async () => {
+    await save(null);
+    expect(nameBox()?.value).toBe('Lead');
+    expect(container.textContent).toContain("Couldn't save the preset");
   });
 });

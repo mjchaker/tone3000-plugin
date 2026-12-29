@@ -1,6 +1,6 @@
 # TONE3000 Plugin
 
-A JUCE-based audio plugin (VST3, AU, CLAP, LV2, Standalone) that loads
+A JUCE-based audio plugin (VST3, AU, AAX, CLAP, LV2, Standalone) that loads
 **Neural Amp Modeler (NAM)** captures and **impulse responses (IRs)** straight
 from [TONE3000](https://www.tone3000.com). No manual file downloads: browse
 the catalog, sign in, and add tones directly into your signal chain.
@@ -308,6 +308,17 @@ IR assets in `test/files`:
 `test/src/os_bench.cpp` is a standalone CPU benchmark for the oversampled NAM
 path (build instructions in its header).
 
+### UI checks
+
+The React UI has its own lint, format and vitest suite; see
+[ui/README.md](ui/README.md). They run on every pull request together with
+the DSP suite (`.github/workflows/checks.yml`).
+
+```sh
+cd ui
+npm run lint && npm run format:check && npm test && npm run build
+```
+
 ### Plugin validation
 
 `./script/validate-plugin.sh` runs each format's official validator against
@@ -326,7 +337,7 @@ Debug`.
 | Path            | Contents                                              |
 | --------------- | ----------------------------------------------------- |
 | `plugin/`       | C++ plugin: processor, DSP, editor, webview bridge; vendors NeuralAmpModelerCore and AudioDSPTools |
-| `plugin/docs/`  | Design docs (spread, oversampling, multi-core, local models) |
+| `plugin/docs/`  | Design docs (stereo image, oversampling, multi-core, local models) |
 | `ui/`           | React/TypeScript UI (see [ui/README.md](ui/README.md))|
 | `test/`         | GoogleTest DSP suite + test assets                    |
 | `script/`       | Build, packaging, and install helpers                 |

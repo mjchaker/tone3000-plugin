@@ -307,14 +307,16 @@ export const useT3kSelect = ({
   /**
    * Resolve a tone picked inside the in-plugin browser (card click) exactly
    * like a Select-flow callback: fetch tone + models and hand the result to
-   * `onToneSelected` with a fresh access token.
+   * `onToneSelected` with a fresh access token. `isWanted` is asked once the
+   * fetch settles; false (the user backed out meanwhile) drops the tone.
    */
   const selectToneById = useCallback(
-    async (toneId: number | string) => {
+    async (toneId: number | string, isWanted: () => boolean) => {
       const [tone, accessToken] = await Promise.all([
         fetchToneAndModels(toneId),
         client.getAccessToken(),
       ]);
+      if (!isWanted()) return;
       // Awaited so the picking card hears about a failed load; unawaited,
       // this resolved at once and the card spun forever when the load bailed.
       await onToneSelected?.(tone, accessToken);

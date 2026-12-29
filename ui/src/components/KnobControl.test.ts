@@ -126,3 +126,34 @@ describe('KnobControl keyboard', () => {
     expect(chord.defaultPrevented).toBe(false);
   });
 });
+
+describe('KnobControl drag gesture', () => {
+  // The release never arrives once the knob is gone, which left the host with
+  // an automation gesture that never ended.
+  it('ends the gesture when unmounted mid-drag', () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    const onDragStateChange = vi.fn();
+    act(() =>
+      root.render(
+        createElement(KnobControl, {
+          label: 'Gain',
+          value: 0.5,
+          onChange: () => {},
+          onDragStateChange,
+        })
+      )
+    );
+    act(() => {
+      container
+        .querySelector('[role="slider"]')!
+        .dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+    });
+    expect(onDragStateChange.mock.calls).toEqual([[true]]);
+
+    act(() => root.unmount());
+    expect(onDragStateChange.mock.calls).toEqual([[true], [false]]);
+    container.remove();
+  });
+});
